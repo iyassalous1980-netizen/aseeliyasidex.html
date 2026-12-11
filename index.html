@@ -1104,7 +1104,7 @@
         const endSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
         const amount = calculateShiftWage(emp, startSec, endSec);
 
-      const expectedDrawer = (parseFloat(sData.startCash) || 0) + (enteredSales || 0) - visaCash - expenditureCash;
+     const expectedDrawer = (parseFloat(sData.startCash) || 0) + (parseFloat(enteredSales) || 0) - (parseFloat(visaCash) || 0) - (parseFloat(expenditureCash) || 0);
 const diff = endCash - expectedDrawer;
 
 if (Math.abs(diff) < 0.01) {
@@ -1114,12 +1114,8 @@ if (Math.abs(diff) < 0.01) {
 } else {
     statusText = `غير مطابق ❌ (ناقص ${Math.abs(diff).toFixed(2)} ₪)`;
 }
-           
-            } else {
-                statusText = `غير مطابق ❌ (ناقص ${diff} ₪)`;
-            }
-        }
 
+  
         let taskDetailsList = [];
         let completedList = [];
         let uncompletedList = [];
