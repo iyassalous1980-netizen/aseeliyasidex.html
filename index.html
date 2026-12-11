@@ -1104,16 +1104,17 @@
         const endSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
         const amount = calculateShiftWage(emp, startSec, endSec);
 
-        const totalHandover = endCash + visaCash + expenditureCash;
-        const netSales = hasSales ? enteredSales : (totalHandover - sData.startCash);
+      const expectedDrawer = (parseFloat(sData.startCash) || 0) + (enteredSales || 0) - visaCash - expenditureCash;
+const diff = endCash - expectedDrawer;
 
-        if (hasSales) {
-            const expectedDrawer = parseFloat((sData.startCash + enteredSales - visaCash - expenditureCash).toFixed(2));
-            const diff = parseFloat((endCash - expectedDrawer).toFixed(2));
-            if (Math.abs(diff) < 0.01) {
-                statusText = 'مطابق ✅';
-            } else if (diff > 0) {
-                statusText = `غير مطابق ❌ (زائد +${diff} ₪)`;
+if (Math.abs(diff) < 0.01) {
+    statusText = 'مطابق ✅';
+} else if (diff > 0) {
+    statusText = `غير مطابق ❌ (زائد ${Math.abs(diff).toFixed(2)} ₪)`;
+} else {
+    statusText = `غير مطابق ❌ (ناقص ${Math.abs(diff).toFixed(2)} ₪)`;
+}
+           
             } else {
                 statusText = `غير مطابق ❌ (ناقص ${diff} ₪)`;
             }
