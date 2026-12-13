@@ -21,7 +21,7 @@
             --border: #cbd5e1;
         }
 
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; }
+        * { box-sizing: border-box; font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Geneva, sans-serif; }
 
         body {
             background-color: var(--bg);
@@ -281,8 +281,7 @@
             margin-bottom: 6px;
         }
 
-        /* طباعة حرارية بخط أسود داكن جداً (900) وحدود كاملة لا تقتطع العمود الأخير */
-        /* طباعة حرارية 80×80 مم بالخط العربي الهندسي (Cairo / Tajawal) بسواد داكن 900 وملء كامل العرض بدون فراغ جانبي */
+        /* طباعة حرارية بخط أسود داكن جداً (900) وحدود كاملة */
         #printable-receipt { display: none; }
         @media print {
             @page {
@@ -414,7 +413,7 @@
                 </div>
             </div>
 
-            <!-- جدول المهام (20 مهمة) على اليمين وبجانبه مربع صح فقط -->
+            <!-- جدول المهام (20 مهمة) -->
             <div id="tasks-section" class="card" style="display:none;">
                 <h3>📋 جدول المهام اليومية المطلوبة خلال الوردية (20 مهمة)</h3>
                 <div style="max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;">
@@ -435,27 +434,24 @@
                 <h3 style="color:#dc2626;">💵 نهاية الشفت وتسليم الكاش والفيزا والمصروفات</h3>
 
                 <label style="color:#0f766e; font-weight:bold; margin-top:8px; display:block;">🛒 المبيعات (قديش بعت خلال الوردية) (شيكل):</label>
-                <input type="number" id="salesInput" class="form-control" placeholder="مثال: 500 (إذا بعت بـ 500 وبداية الكاش 100 يصبح المتوقع بالجارور 600 بعد خصم الفيزا والمصروفات)">
+                <input type="number" id="salesInput" class="form-control" placeholder="مثال: 500" oninput="calculateCashMatch()">
 
                 <label style="color:#dc2626; font-weight:bold;">💵 الكاش النقدي الموجود بالصندوق/الجارور عند التسليم (شيكل):</label>
-                <input type="number" id="endCash" class="form-control" placeholder="مثال: 400">
+                <input type="number" id="endCash" class="form-control" placeholder="مثال: 400" oninput="calculateCashMatch()">
 
                 <label style="color:#0284c7; font-weight:bold; margin-top:8px; display:block;">💳 مبيعات الفيزا / الدفع الإلكتروني (شيكل):</label>
-                <input type="number" id="visaCash" class="form-control" placeholder="أدخل 0 إذا لم توجد فيزا">
+                <input type="number" id="visaCash" class="form-control" placeholder="أدخل 0 إذا لم توجد فيزا" oninput="calculateCashMatch()">
 
                 <label style="color:#d97706; font-weight:bold; margin-top:8px; display:block;">🧾 المصروفات والنثريات خلال الوردية (كهرباء/إيجار/ضيافة) (شيكل):</label>
-                <input type="number" id="expenditureCash" class="form-control" placeholder="أدخل 0 إذا لم توجد مصروفات">
+                <input type="number" id="expenditureCash" class="form-control" placeholder="أدخل 0 إذا لم توجد مصروفات" oninput="calculateCashMatch()">
 
-                <label style="margin-top:8px; display:block;">📊 مطابقة الكاش مع الجرد:</label>
-                <select id="cashMatchStatus" class="form-control">
-                    <option value="مطابق ✅">مطابق ✅</option>
-                    <option value="غير مطابق ❌">غير مطابق ❌</option>
-                </select>
+                <label style="margin-top:8px; display:block; font-weight:bold;">📊 مطابقة الكاش مع الجرد (تُحسب تلقائياً):</label>
+                <input type="text" id="cashMatchStatus" class="form-control" readonly style="background: #f8fafc; font-weight: bold; color: #1e293b; border: 2px solid #cbd5e1;" value="أدخل الأرقام للحساب التلقائي...">
 
                 <label style="margin-top:8px; display:block;">📝 تفاصيل وبيان المصروفات والملاحظات:</label>
                 <input type="text" id="shiftNotes" class="form-control" placeholder="مثال: شحن كهرباء 90 ₪ + ضيافة قهوة 10 ₪">
 
-                <button class="btn btn-primary" style="width:100%; margin-top:10px; font-size:16px;" onclick="submitCheckOut()">💾 إنهاء الوردية والمزامنة والإرسال لد. أسيل</button>
+                <button class="btn btn-primary" id="btnSubmitShift" style="width:100%; margin-top:10px; font-size:16px;" onclick="submitCheckOut()">💾 إنهاء الوردية والمزامنة والإرسال لد. أسيل</button>
             </div>
         </div>
 
@@ -644,7 +640,6 @@
         "إيقاف تشغيل الأجهزة\nغير الضرورية عند الخروج"
     ];
 
-    /* رقم واتساب د. أسيل (أم ورد) حصرياً */
     const PHONE_ASEEL_ADMIN = "972599872113";
 
     const DEFAULT_PINS = {
@@ -671,7 +666,6 @@
     let PINS = JSON.parse(localStorage.getItem('v7_PINS')) || DEFAULT_PINS;
     let RATES = JSON.parse(localStorage.getItem('v7_RATES')) || DEFAULT_RATES;
 
-    /* ضمان تحديث كلمة سر الإدارة وأسماء الموظفين الأساسيين */
     PINS['admin'] = '123459';
     if (!PINS['أسيل']) PINS['أسيل'] = '1089';
     if (!PINS['ديما']) PINS['ديما'] = '33';
@@ -729,8 +723,6 @@
         if (totalSec <= 0) return 0;
 
         if (emp === 'أسيل') {
-            // من 2:00 ظهراً (14:00) إلى 4:00 عصراً (16:00): 15 شيكل/ساعة
-            // وما بعد 4:00 عصراً (16:00): 20 شيكل/ساعة
             let pay = 0;
             for (let s = 0; s < totalSec; s++) {
                 const tod = (startSec + s) % 86400;
@@ -792,58 +784,85 @@
                 if (snap.exists()) {
                     RATES = Object.assign({}, DEFAULT_RATES, snap.val());
                     localStorage.setItem('v7_RATES', JSON.stringify(RATES));
+                    updateEmpDropdowns();
                 }
-            });
-            db.ref('shifts').on('value', snap => {
-                if (snap.exists()) {
-                    localStorage.setItem('v7_shifts', JSON.stringify(snap.val()));
-                    checkStatus();
-                }
-                if (document.getElementById('admin-dashboard-content').style.display === 'block') renderDashboard();
-                if (document.getElementById('statement-tab').style.display === 'block') renderStatement();
-            });
-            db.ref('logs').on('value', () => {
-                if (document.getElementById('admin-dashboard-content').style.display === 'block') renderDashboard();
-                if (document.getElementById('statement-tab').style.display === 'block') renderStatement();
-            });
-            db.ref('payouts').on('value', () => {
-                if (document.getElementById('admin-dashboard-content').style.display === 'block') renderDashboard();
-                if (document.getElementById('statement-tab').style.display === 'block') renderStatement();
             });
         }
     }
 
-    function updateClock() {
-        document.getElementById('liveClock').innerText = new Date().toLocaleTimeString('ar-EG');
+    let allLogs = [];
+    let allPayouts = [];
+
+    function fetchCloudData() {
+        if (db) {
+            db.ref('logs').on('value', snap => {
+                allLogs = [];
+                if (snap.exists()) {
+                    const data = snap.val();
+                    for (let k in data) {
+                        allLogs.push(Object.assign({ id: k }, data[k]));
+                    }
+                }
+                renderDashboard();
+                renderStatement();
+                updateStatusBadge();
+            });
+
+            db.ref('payouts').on('value', snap => {
+                allPayouts = [];
+                if (snap.exists()) {
+                    const data = snap.val();
+                    for (let k in data) {
+                        allPayouts.push(Object.assign({ id: k }, data[k]));
+                    }
+                }
+                renderDashboard();
+                renderStatement();
+            });
+        }
     }
-    setInterval(updateClock, 1000);
-    updateClock();
 
-    /* بناء جدول المهام للموظف (رقم + اسم المهمة على سطرين يمين + مربع صح شمال) */
-    const tasksTableBody = document.getElementById('tasksTableBody');
-    TASKS.forEach((t, i) => {
-        tasksTableBody.innerHTML += `
-            <tr>
-                <td style="text-align:center; font-weight:bold;">${i + 1}</td>
-                <td>${formatTwoLinesHtml(t)}</td>
-                <td class="check-col"><input type="checkbox" id="task_${i}"></td>
-            </tr>
-        `;
-    });
+    function updateEmpDropdowns() {
+        const empSelect = document.getElementById('empSelect');
+        const stmtEmpSelect = document.getElementById('stmtEmpSelect');
+        const filterEmp = document.getElementById('filterEmp');
+        const manageEmpSelect = document.getElementById('manageEmpSelect');
 
-    function switchTab(tabId, evt) {
-        document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
-        document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
-        document.getElementById(tabId).style.display = 'block';
-        if (evt) evt.target.classList.add('active');
+        const prevEmp = empSelect.value;
+        const prevStmt = stmtEmpSelect.value;
+        const prevFilter = filterEmp.value;
+        const prevManage = manageEmpSelect.value;
 
-        if (tabId === 'statement-tab') renderStatement();
+        empSelect.innerHTML = '<option value="">-- اختر اسمك من القائمة --</option>';
+        stmtEmpSelect.innerHTML = '';
+        filterEmp.innerHTML = '<option value="all">كل الموظفين</option>';
+        manageEmpSelect.innerHTML = '';
+
+        const names = Object.keys(RATES).sort();
+        names.forEach(n => {
+            empSelect.innerHTML += `<option value="${n}">${n}</option>`;
+            stmtEmpSelect.innerHTML += `<option value="${n}">${n}</option>`;
+            filterEmp.innerHTML += `<option value="${n}">${n}</option>`;
+            manageEmpSelect.innerHTML += `<option value="${n}">${n}</option>`;
+        });
+
+        empSelect.innerHTML += '<option value="NEW_STAFF">+ إضافة موظف جديد</option>';
+
+        empSelect.value = prevEmp || '';
+        stmtEmpSelect.value = prevStmt || names[0] || '';
+        filterEmp.value = prevFilter || 'all';
+        manageEmpSelect.value = prevManage || names[0] || '';
     }
 
     function handleEmpChange() {
-        const emp = document.getElementById('empSelect').value;
-        document.getElementById('newStaffBox').style.display = (emp === 'NEW_STAFF') ? 'block' : 'none';
-        checkStatus();
+        const val = document.getElementById('empSelect').value;
+        const box = document.getElementById('newStaffBox');
+        if (val === 'NEW_STAFF') {
+            box.style.display = 'block';
+        } else {
+            box.style.display = 'none';
+        }
+        updateStatusBadge();
     }
 
     function addNewStaffMember() {
@@ -851,584 +870,539 @@
         const rate = parseFloat(document.getElementById('newEmpRate').value) || 15;
         const pin = document.getElementById('newEmpPin').value.trim();
 
-        if (!name || !pin) {
-            alert('الرجاء إدخال اسم الموظف الجديد والرقم السري!');
+        if (!name || isNaN(rate) || !pin) {
+            alert('الرجاء إدخال الاسم، أجر الساعة، والرقم السري!');
+            return;
+        }
+
+        if (PINS[name]) {
+            alert('هذا الموظف موجود مسبقاً في السيستم!');
             return;
         }
 
         PINS[name] = pin;
         RATES[name] = rate;
         saveStaffMeta();
-        updateEmpDropdowns();
 
-        document.getElementById('empSelect').value = name;
-        document.getElementById('newStaffBox').style.display = 'none';
         document.getElementById('newEmpName').value = '';
         document.getElementById('newEmpPin').value = '';
+        document.getElementById('newStaffBox').style.display = 'none';
 
-        alert(`✅ تم حفظ الموظف الجديد (${name}) بسعر ساعة ${rate} شيكل في السيستم!`);
-        checkStatus();
+        updateEmpDropdowns();
+        document.getElementById('empSelect').value = name;
+        alert(`تم إضافة الموظف ${name} بنجاح!`);
     }
 
-    function deleteEmployee() {
-        const emp = document.getElementById('manageEmpSelect').value;
-        if (!emp || emp === 'admin') return;
-
-        if (confirm(`⚠ هل أنت متأكد من حذف الموظف (${emp}) نهائياً من السيستم؟`)) {
-            delete PINS[emp];
-            delete RATES[emp];
-            saveStaffMeta();
-            updateEmpDropdowns();
-            alert(`✅ تم حذف الموظف (${emp}) بنجاح.`);
-            renderDashboard();
-        }
-    }
-
-    function updateEmployeeRate() {
-        const emp = document.getElementById('manageEmpSelect').value;
-        const newRate = parseFloat(document.getElementById('updateRateValue').value);
-
-        if (!newRate || newRate <= 0) {
-            alert('أدخل سعر ساعة صحيح!');
-            return;
-        }
-
-        RATES[emp] = newRate;
-        saveStaffMeta();
-        alert(`✅ تم تعديل سعر الساعة للموظف (${emp}) إلى ${newRate} شيكل بنجاح!`);
-        renderDashboard();
-    }
-
-    function updateEmpDropdowns() {
-        const empSelect = document.getElementById('empSelect');
-        const filterEmp = document.getElementById('filterEmp');
-        const manageEmpSelect = document.getElementById('manageEmpSelect');
-        const stmtEmpSelect = document.getElementById('stmtEmpSelect');
-
-        const currentVal = empSelect.value;
-        empSelect.innerHTML = '';
-        filterEmp.innerHTML = '<option value="ALL_PHARMACY">🌐 صندوق الصيدلية العام (جميع الورديات)</option>';
-        if (manageEmpSelect) manageEmpSelect.innerHTML = '';
-        if (stmtEmpSelect) stmtEmpSelect.innerHTML = '';
-
-        Object.keys(PINS).forEach(emp => {
-            if (emp !== 'admin') {
-                empSelect.innerHTML += `<option value="${emp}">${emp}</option>`;
-                filterEmp.innerHTML += `<option value="${emp}">فولدر ${emp}</option>`;
-                if (manageEmpSelect) manageEmpSelect.innerHTML += `<option value="${emp}">${emp}</option>`;
-                if (stmtEmpSelect) stmtEmpSelect.innerHTML += `<option value="${emp}">${emp}</option>`;
-            }
-        });
-        empSelect.innerHTML += `<option value="NEW_STAFF">➕ إضافة موظف جديد...</option>`;
-        if (PINS[currentVal]) empSelect.value = currentVal;
-
-        const todayStr = new Date().toISOString().split('T')[0];
-        if (!document.getElementById('startDate').value) {
-            document.getElementById('startDate').value = todayStr;
-            document.getElementById('endDate').value = todayStr;
-            document.getElementById('stmtStartDate').value = todayStr;
-            document.getElementById('stmtEndDate').value = todayStr;
-        }
-    }
-
-    function getAllLogs(callback) {
-        if (db) {
-            db.ref('logs').once('value', snap => {
-                let all = [];
-                if (snap.exists()) {
-                    Object.values(snap.val()).forEach(empLogs => {
-                        all = all.concat(Object.values(empLogs));
-                    });
-                }
-                callback(all);
-            });
-        } else {
-            let all = [];
-            Object.keys(PINS).forEach(emp => {
-                const logs = JSON.parse(localStorage.getItem(`v7_${emp}_logs`) || '[]');
-                all = all.concat(logs);
-            });
-            callback(all);
-        }
-    }
-
-    function getLogs(emp, callback) {
-        if (emp === 'ALL_PHARMACY') {
-            getAllLogs(callback);
-            return;
-        }
-        if (db) {
-            db.ref(`logs/${emp}`).once('value', snap => {
-                callback(snap.val() ? Object.values(snap.val()) : []);
-            });
-        } else {
-            callback(JSON.parse(localStorage.getItem(`v7_${emp}_logs`) || '[]'));
-        }
-    }
-
-    function saveLogs(emp, data) {
-        localStorage.setItem(`v7_${emp}_logs`, JSON.stringify(data));
-        if (db) db.ref(`logs/${emp}`).set(data);
-    }
-
-    function getAllPayouts(callback) {
-        if (db) {
-            db.ref('payouts').once('value', snap => {
-                let all = [];
-                if (snap.exists()) {
-                    Object.values(snap.val()).forEach(empPayouts => {
-                        all = all.concat(Object.values(empPayouts));
-                    });
-                }
-                callback(all);
-            });
-        } else {
-            let all = [];
-            Object.keys(PINS).forEach(emp => {
-                const payouts = JSON.parse(localStorage.getItem(`v7_${emp}_payouts`) || '[]');
-                all = all.concat(payouts);
-            });
-            callback(all);
-        }
-    }
-
-    function getPayouts(emp, callback) {
-        if (emp === 'ALL_PHARMACY') {
-            getAllPayouts(callback);
-            return;
-        }
-        if (db) {
-            db.ref(`payouts/${emp}`).once('value', snap => {
-                callback(snap.val() ? Object.values(snap.val()) : []);
-            });
-        } else {
-            callback(JSON.parse(localStorage.getItem(`v7_${emp}_payouts`) || '[]'));
-        }
-    }
-
-    function savePayouts(emp, data) {
-        localStorage.setItem(`v7_${emp}_payouts`, JSON.stringify(data));
-        if (db) db.ref(`payouts/${emp}`).set(data);
-    }
-
-    function checkStatus() {
-        let emp = document.getElementById('empSelect').value;
-        if (!emp || emp === 'NEW_STAFF') return;
-
-        const shifts = JSON.parse(localStorage.getItem('v7_shifts') || '{}');
+    function updateStatusBadge() {
+        const emp = document.getElementById('empSelect').value;
         const badge = document.getElementById('statusBadge');
-        if (shifts[emp]) {
+        if (!emp || emp === 'NEW_STAFF') {
+            badge.style.display = 'none';
+            return;
+        }
+
+        const openShift = allLogs.find(l => l.employee === emp && (!l.outTime || l.outTime === ''));
+        if (openShift) {
             badge.style.display = 'block';
-            badge.innerText = `🟢 ${emp} داخل الوردية حالياً | بداية الكاش: ${shifts[emp].startCash} ₪ (${shifts[emp].inTime})`;
-            document.getElementById('btnIn').disabled = true;
+            badge.style.background = '#fef3c7';
+            badge.style.color = '#92400e';
+            badge.innerHTML = `⚠️ لديك وردية مفتوحة حالياً بدأت الساعة ${openShift.inTime} (بداية الكاش: ${openShift.startCash} ₪).`;
+            document.getElementById('btnIn').style.display = 'none';
             document.getElementById('startCashBox').style.display = 'none';
             document.getElementById('tasks-section').style.display = 'block';
+            renderTasksTable();
         } else {
-            badge.style.display = 'none';
+            badge.style.display = 'block';
+            badge.style.background = '#dcfce7';
+            badge.style.color = '#15803d';
+            badge.innerHTML = `✅ جاهز لتسجيل الدخول وبدء وردية جديدة.`;
+            document.getElementById('btnIn').style.display = 'block';
             document.getElementById('startCashBox').style.display = 'block';
-            document.getElementById('btnIn').disabled = false;
             document.getElementById('tasks-section').style.display = 'none';
         }
     }
 
-    /* إرسال إشعار الواتساب حصرياً إلى د. أسيل (أم ورد) */
-    function sendWhatsAppToAseel(msgText) {
-        window.open(`https://wa.me/${PHONE_ASEEL_ADMIN}?text=${encodeURIComponent(msgText)}`, '_blank');
-    }
-
     function clockIn() {
-        let empSelect = document.getElementById('empSelect');
-        let emp = empSelect.value;
+        const emp = document.getElementById('empSelect').value;
+        const pin = document.getElementById('empPin').value.trim();
+        const startCash = parseFloat(document.getElementById('startCash').value);
 
-        if (emp === 'NEW_STAFF') {
-            alert('الرجاء الضغط على زر "حفظ الموظف الجديد" أولاً لقيده في النظام.');
+        if (!emp || emp === 'NEW_STAFF') {
+            alert('الرجاء اختيار الموظف!');
+            return;
+        }
+        if (!pin) {
+            alert('الرجاء إدخال الرمز السري!');
+            return;
+        }
+        if (PINS[emp] !== pin) {
+            alert('الرمز السري غير صحيح!');
+            return;
+        }
+        if (isNaN(startCash) || startCash < 0) {
+            alert('الرجاء إدخال بداية الكاش عند الاستلام بشكل صحيح!');
             return;
         }
 
-        const pin = document.getElementById('empPin').value;
-        const startCash = parseFloat(document.getElementById('startCash').value) || 0;
-
-        if (pin !== PINS[emp]) {
-            alert('❌ الرقم السري غير صحيح!');
+        const openShift = allLogs.find(l => l.employee === emp && (!l.outTime || l.outTime === ''));
+        if (openShift) {
+            alert('لديك وردية مفتوحة بالفعل!');
             return;
         }
 
         const now = new Date();
-        const shifts = JSON.parse(localStorage.getItem('v7_shifts') || '{}');
-        shifts[emp] = {
+        const dateStr = now.toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+        const timeStr = now.toLocaleTimeString('ar-EG', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        const record = {
+            employee: emp,
+            date: dateStr,
+            inTime: timeStr,
+            outTime: '',
+            startCash: startCash,
             timestamp: now.getTime(),
-            inTime: now.toLocaleTimeString('ar-EG'),
-            date: now.toISOString().split('T')[0],
-            startCash: startCash
+            sales: '',
+            endCash: '',
+            visa: '',
+            expenditure: '',
+            cashMatch: '',
+            payout: 0,
+            wage: 0,
+            tasks: '',
+            points: 0,
+            notes: '',
+            adminTasks: '',
+            adminScores: '',
+            adminScoresAvg: 0,
+            adminComment: '',
+            durationSeconds: 0
         };
-        localStorage.setItem('v7_shifts', JSON.stringify(shifts));
-        if (db) db.ref('shifts').set(shifts);
 
-        let clockInMsg = `🟢 *بدء وردية جديدة - صيدلية البلد بإدارة إياس ود. أسيل (أم ورد)*\n👤 *الموظف:* ${emp}\n🗓 *التاريخ:* ${shifts[emp].date}\n⏰ *وقت الدخول:* ${shifts[emp].inTime}\n💵 *بداية الكاش عند الاستلام:* ${startCash} ₪\n📋 *حالة المهام:* قيد التنفيذ (0 / 20)`;
+        if (db) {
+            db.ref('logs').push(record);
+        } else {
+            allLogs.push(record);
+            localStorage.setItem('offline_logs', JSON.stringify(allLogs));
+        }
 
-        sendWhatsAppToAseel(clockInMsg);
-
-        alert(`✅ تم تسجيل دخول ${emp} بنجاح | بداية الكاش: ${startCash} ₪ وتم إرسال الإشعار للدكتورة أسيل (أم ورد).`);
         document.getElementById('empPin').value = '';
-        checkStatus();
+        alert(`تم تسجيل دخول ${emp} بنجاح الساعة ${timeStr}`);
+        updateStatusBadge();
+    }
+
+    function renderTasksTable() {
+        const body = document.getElementById('tasksTableBody');
+        body.innerHTML = '';
+        TASKS.forEach((t, i) => {
+            const lines = t.split('\n');
+            body.innerHTML += `
+                <tr>
+                    <td style="font-weight:bold;">${i + 1}</td>
+                    <td style="font-weight:bold; color:#0f172a;">
+                        ${lines[0]}<br><span style="font-size:11px; color:#64748b;">${lines[1] || ''}</span>
+                    </td>
+                    <td class="check-col">
+                        <input type="checkbox" id="task_${i}">
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // حساب المطابقة تلقائياً وبشكل لحظي
+    function calculateCashMatch() {
+        const emp = document.getElementById('empSelect').value;
+        const openShift = allLogs.find(l => l.employee === emp && (!l.outTime || l.outTime === ''));
+        const startCash = openShift ? parseFloat(openShift.startCash) || 0 : parseFloat(document.getElementById('startCash').value) || 0;
+
+        const sales = parseFloat(document.getElementById('salesInput').value) || 0;
+        const endCash = parseFloat(document.getElementById('endCash').value) || 0;
+        const visa = parseFloat(document.getElementById('visaCash').value) || 0;
+        const expenditure = parseFloat(document.getElementById('expenditureCash').value) || 0;
+
+        const expectedCash = startCash + sales - visa - expenditure;
+        const diff = endCash - expectedCash;
+
+        const statusEl = document.getElementById('cashMatchStatus');
+
+        if (Math.abs(diff) < 0.01) {
+            statusEl.value = 'مطابق ✅';
+            statusEl.style.color = '#15803d';
+            statusEl.style.backgroundColor = '#dcfce7';
+            statusEl.style.borderColor = '#86efac';
+        } else if (diff > 0) {
+            statusEl.value = `غير مطابق ❌ (زائد ${diff.toFixed(2)} ₪)`;
+            statusEl.style.color = '#b91c1c';
+            statusEl.style.backgroundColor = '#fee2e2';
+            statusEl.style.borderColor = '#fca5a5';
+        } else {
+            statusEl.value = `غير مطابق ❌ (ناقص ${Math.abs(diff).toFixed(2)} ₪)`;
+            statusEl.style.color = '#b91c1c';
+            statusEl.style.backgroundColor = '#fee2e2';
+            statusEl.style.borderColor = '#fca5a5';
+        }
     }
 
     function submitCheckOut() {
         const emp = document.getElementById('empSelect').value;
-        const shifts = JSON.parse(localStorage.getItem('v7_shifts') || '{}');
-        const sData = shifts[emp];
-        if (!sData) {
-            alert('❌ لم يتم تسجيل الدخول بعد لهذه الوردية!');
+        if (!emp) {
+            alert('الرجاء اختيار الموظف!');
             return;
         }
 
-        const endCash = parseFloat(document.getElementById('endCash').value);
-        if (isNaN(endCash)) {
-            alert('الرجاء إدخال مبلغ نهاية الكاش النقدي بالصندوق عند التسليم');
+        const openShift = allLogs.find(l => l.employee === emp && (!l.outTime || l.outTime === ''));
+        if (!openShift) {
+            alert('لا توجد وردية مفتوحة حالياً لهذا الموظف!');
             return;
         }
 
-        const visaCash = parseFloat(document.getElementById('visaCash').value) || 0;
-        const expenditureCash = parseFloat(document.getElementById('expenditureCash').value) || 0;
-        const salesRaw = document.getElementById('salesInput') ? document.getElementById('salesInput').value.trim() : '';
-        const hasSales = salesRaw !== '' && !isNaN(parseFloat(salesRaw));
-        const enteredSales = hasSales ? parseFloat(salesRaw) : null;
-        let statusText = document.getElementById('cashMatchStatus').value || 'مطابق ✅';
-        const shiftNotes = document.getElementById('shiftNotes').value || 'لا يوجد ملاحظات';
+        const salesRaw = document.getElementById('salesInput').value.trim();
+        const endCashRaw = document.getElementById('endCash').value.trim();
+        const visaRaw = document.getElementById('visaCash').value.trim();
+        const expRaw = document.getElementById('expenditureCash').value.trim();
+
+        if (salesRaw === '' || endCashRaw === '' || visaRaw === '' || expRaw === '') {
+            alert('الرجاء تعبئة جميع خانات الكاش والمبيعات والفيزا والمصروفات أولاً!');
+            return;
+        }
+
+        const sales = parseFloat(salesRaw) || 0;
+        const endCash = parseFloat(endCashRaw) || 0;
+        const visa = parseFloat(visaRaw) || 0;
+        const expenditure = parseFloat(expRaw) || 0;
+        const startCash = parseFloat(openShift.startCash) || 0;
+
+        const expectedCash = startCash + sales - visa - expenditure;
+        const diff = endCash - expectedCash;
+
+        let statusText = '';
+        if (Math.abs(diff) < 0.01) {
+            statusText = 'مطابق ✅';
+        } else if (diff > 0) {
+            statusText = `غير مطابق ❌ (زائد ${diff.toFixed(2)} ₪)`;
+        } else {
+            statusText = `غير مطابق ❌ (ناقص ${Math.abs(diff).toFixed(2)} ₪)`;
+        }
+
+        document.getElementById('cashMatchStatus').value = statusText;
+
+        const shiftNotes = document.getElementById('shiftNotes').value.trim() || 'لا يوجد ملاحظات';
 
         const now = new Date();
-        const durationSeconds = Math.max(0, Math.round((now.getTime() - sData.timestamp) / 1000));
-        const durationHrs = parseFloat((durationSeconds / 3600).toFixed(2));
-        const startObj = new Date(sData.timestamp);
-        const startSec = startObj.getHours() * 3600 + startObj.getMinutes() * 60 + startObj.getSeconds();
+        const timeStr = now.toLocaleTimeString('ar-EG', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        const durationSeconds = Math.max(0, Math.round((now.getTime() - openShift.timestamp) / 1000));
+        const startSec = parseTimeToSeconds(openShift.inTime);
         const endSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-        const amount = calculateShiftWage(emp, startSec, endSec);
+        const wage = calculateShiftWage(emp, startSec, endSec);
 
-     const expectedDrawer = (parseFloat(sData.startCash) || 0) + (parseFloat(enteredSales) || 0) - (parseFloat(visaCash) || 0) - (parseFloat(expenditureCash) || 0);
-const diff = endCash - expectedDrawer;
-
-if (Math.abs(diff) < 0.01) {
-    statusText = 'مطابق ✅';
-} else if (diff > 0) {
-    statusText = `غير مطابق ❌ (زائد ${Math.abs(diff).toFixed(2)} ₪)`;
-} else {
-    statusText = `غير مطابق ❌ (ناقص ${Math.abs(diff).toFixed(2)} ₪)`;
-}
-
-  
-        let taskDetailsList = [];
-        let completedList = [];
-        let uncompletedList = [];
+        let completed = [];
+        let uncompleted = [];
         let points = 0;
 
         TASKS.forEach((t, i) => {
-            const singleLineTitle = formatSingleLineText(t);
-            const isChecked = document.getElementById(`task_${i}`).checked;
-            if (isChecked) {
-                points++;
-                completedList.push(`${i + 1}. ${singleLineTitle} ✅`);
+            const chk = document.getElementById(`task_${i}`);
+            const title = formatSingleLineText(t);
+            if (chk && chk.checked) {
+                completed.push(`${i + 1}. ${title}`);
+                points += 5;
             } else {
-                uncompletedList.push(`${i + 1}. ${singleLineTitle} ❌ لم يتم`);
+                uncompleted.push(`${i + 1}. ${title}`);
             }
-            taskDetailsList.push(`${i + 1}. ${singleLineTitle} [${isChecked ? '✅ تم' : '❌ لم يتم'}]`);
         });
 
-        const record = {
-            id: Date.now(),
-            date: sData.date,
-            emp: emp,
-            inTime: sData.inTime,
-            outTime: now.toLocaleTimeString('ar-EG'),
-            hours: durationHrs,
-            durationSeconds: durationSeconds,
-            amount: amount,
-            startCash: sData.startCash,
+        const taskDetails = `تم: [${completed.join(' | ')}] | لم يتم: [${uncompleted.join(' | ')}]`;
+
+        const updateData = {
+            outTime: timeStr,
+            sales: sales,
             endCash: endCash,
-            visaCash: visaCash,
-            expenditureCash: expenditureCash,
-            totalHandover: totalHandover,
-            netSales: netSales,
-            statusText: statusText,
-            tasksCount: points,
+            visa: visa,
+            expenditure: expenditure,
+            cashMatch: statusText,
+            notes: shiftNotes,
+            tasks: taskDetails,
             points: points,
-            details: taskDetailsList.join(' | '),
-            shiftNotes: shiftNotes,
-            taskEvals: [],
-            finalAverage: 0,
-            adminNote: ''
+            wage: wage,
+            durationSeconds: durationSeconds
         };
 
-        getLogs(emp, (logs) => {
-            logs.push(record);
-            saveLogs(emp, logs);
+        if (db) {
+            db.ref(`logs/${openShift.id}`).update(updateData).then(() => {
+                printReceipt(Object.assign({}, openShift, updateData));
+                sendToGoogleSheet(Object.assign({}, openShift, updateData));
+                alert(`تم إنهاء وردية ${emp} بنجاح الساعة ${timeStr}.\nالحالة: ${statusText}\nالمستحق: ${wage} ₪\nتم الإرسال لد. أسيل.`);
+                
+                // تصفير الخانات
+                document.getElementById('salesInput').value = '';
+                document.getElementById('endCash').value = '';
+                document.getElementById('visaCash').value = '';
+                document.getElementById('expenditureCash').value = '';
+                document.getElementById('cashMatchStatus').value = 'أدخل الأرقام للحساب التلقائي...';
+                document.getElementById('shiftNotes').value = '';
+                
+                updateStatusBadge();
+            }).catch(err => {
+                alert('خطأ في الاتصال بقاعدة البيانات: ' + err.message);
+            });
+        }
+    }
 
-            delete shifts[emp];
-            localStorage.setItem('v7_shifts', JSON.stringify(shifts));
-            if (db) db.ref('shifts').set(shifts);
+    function printReceipt(r) {
+        const div = document.getElementById('printable-receipt');
+        const startSec = parseTimeToSeconds(r.inTime);
+        const totalSec = getShiftTotalSeconds(r);
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
 
-            if (GOOGLE_SHEET_URL && GOOGLE_SHEET_URL.includes("https")) {
-                fetch(GOOGLE_SHEET_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(record)
-                }).catch(e => console.log(e));
-            }
+        div.innerHTML = `
+            <div style="text-align:center;">
+                <h2 style="margin:0; font-size:15px; font-weight:900;">💊 صيدلية البلد</h2>
+                <h3 style="margin:2px 0; font-size:12px; font-weight:900;">إدارة إياس ود. أسيل (أم ورد)</h3>
+                <h4 style="margin:2px 0; font-size:11px; font-weight:900;">إيصال تسليم الوردية والكاش</h4>
+                <hr>
+                <table style="width:100%; border:1.5px solid #000; font-size:10.5px; font-weight:900;">
+                    <tr><td>الموظف:</td><td>${r.employee}</td></tr>
+                    <tr><td>التاريخ:</td><td>${r.date}</td></tr>
+                    <tr><td>وقت الدخول:</td><td>${r.inTime}</td></tr>
+                    <tr><td>وقت الخروج:</td><td>${r.outTime}</td></tr>
+                    <tr><td>مدة الوردية:</td><td>${hrs} ساعة و ${mins} دقيقة</td></tr>
+                    <tr><td>بداية الكاش:</td><td>${r.startCash} ₪</td></tr>
+                    <tr><td>المبيعات:</td><td>${r.sales} ₪</td></tr>
+                    <tr><td>مبيعات الفيزا:</td><td>${r.visa} ₪</td></tr>
+                    <tr><td>المصروفات:</td><td>${r.expenditure} ₪</td></tr>
+                    <tr style="background:#e5e7eb;"><td>الكاش الفعلي بالدرج:</td><td>${r.endCash} ₪</td></tr>
+                    <tr style="background:#e5e7eb;"><td>حالة المطابقة:</td><td>${r.cashMatch}</td></tr>
+                    <tr><td>أجر الوردية:</td><td>${r.wage} ₪</td></tr>
+                    <tr><td>نقاط المهام:</td><td>${r.points} / 100</td></tr>
+                    <tr><td>ملاحظات:</td><td>${r.notes}</td></tr>
+                </table>
+                <hr>
+                <p style="margin:4px 0; font-size:10px; font-weight:900;">تم الحفظ والمزامنة بنجاح ✅</p>
+            </div>
+        `;
+        window.print();
+    }
 
-            const doneText = completedList.length ? completedList.join('\n') : 'لا يوجد';
-            const undoneText = uncompletedList.length ? uncompletedList.join('\n') : 'تم إنجاز جميع المهام ✅';
+    function sendToGoogleSheet(r) {
+        if (!GOOGLE_SHEET_URL) return;
+        const totalSec = getShiftTotalSeconds(r);
+        const hrs = (totalSec / 3600).toFixed(2);
 
-            const reportMsg = `📋 *تقرير تسليم الوردية والكاش - صيدلية البلد بإدارة إياس ود. أسيل (أم ورد)*\n👤 *الموظف:* ${emp}\n🗓 *التاريخ:* ${sData.date}\n⏰ *الدخول:* ${sData.inTime} | *الخروج:* ${record.outTime}\n💵 *بداية الكاش:* ${sData.startCash} ₪\n💵 *نهاية الكاش بالصندوق:* ${endCash} ₪\n💳 *مبيعات الفيزا:* ${visaCash} ₪\n🧾 *المصروفات:* ${expenditureCash} ₪\n💰 *إجمالي التسليم:* ${totalHandover} ₪\n📊 *المطابقة:* ${statusText}\n⏱ *المستحق:* ${amount} ₪\n\n✅ *المهام التي تم تنفيذها (${points} من 20):*\n${doneText}\n\n❌ *المهام التي لم تتم:*\n${undoneText}`;
+        const payload = {
+            date: r.date,
+            employee: r.employee,
+            inTime: r.inTime,
+            outTime: r.outTime,
+            startCash: r.startCash,
+            sales: r.sales,
+            endCash: r.endCash,
+            visa: r.visa,
+            expenditure: r.expenditure,
+            cashMatch: r.cashMatch,
+            wage: r.wage,
+            hours: hrs,
+            notes: r.notes,
+            tasks: r.tasks,
+            points: r.points
+        };
 
-            sendWhatsAppToAseel(reportMsg);
-            alert(`✅ تم إنهاء الوردية وإرسال التقرير المفصل للدكتورة أسيل (أم ورد) بنجاح!`);
-            location.reload();
-        });
+        fetch(GOOGLE_SHEET_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).catch(e => console.log('Google Sheets Sync Error:', e));
+    }
+
+    // ساعة حية دقيقة
+    setInterval(() => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('ar-EG', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('liveClock').innerText = timeStr;
+    }, 1000);
+
+    function switchTab(tabId, e) {
+        document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+        document.getElementById(tabId).style.display = 'block';
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+        if (e) e.target.classList.add('active');
     }
 
     function verifyAdmin() {
-        if (document.getElementById('adminPin').value === '123459') {
+        const pin = document.getElementById('adminPin').value;
+        if (pin === PINS['admin']) {
             document.getElementById('admin-login-box').style.display = 'none';
             document.getElementById('admin-dashboard-content').style.display = 'block';
             renderDashboard();
         } else {
-            alert('❌ رمز الإدارة خاطئ!');
+            alert('رمز الإدارة غير صحيح!');
         }
     }
 
     function closeAdmin() {
         document.getElementById('admin-dashboard-content').style.display = 'none';
         document.getElementById('admin-login-box').style.display = 'block';
+        document.getElementById('adminPin').value = '';
+    }
+
+    function updateEmployeeRate() {
+        const emp = document.getElementById('manageEmpSelect').value;
+        const rate = parseFloat(document.getElementById('updateRateValue').value);
+        if (!emp || isNaN(rate) || rate <= 0) {
+            alert('الرجاء إدخال أجر ساعة صحيح!');
+            return;
+        }
+        RATES[emp] = rate;
+        saveStaffMeta();
+        alert(`تم تعديل أجر ساعة ${emp} إلى ${rate} ₪`);
+        document.getElementById('updateRateValue').value = '';
+        renderDashboard();
+    }
+
+    function deleteEmployee() {
+        const emp = document.getElementById('manageEmpSelect').value;
+        if (!emp) return;
+        if (confirm(`هل أنت متأكد من حذف الموظف ${emp} نهائياً؟`)) {
+            delete PINS[emp];
+            delete RATES[emp];
+            saveStaffMeta();
+            updateEmpDropdowns();
+            alert('تم حذف الموظف بنجاح.');
+        }
     }
 
     function addPayout() {
-        let emp = document.getElementById('filterEmp').value;
-        if (emp === 'ALL_PHARMACY') emp = Object.keys(PINS).find(k => k !== 'admin') || 'ديما';
-
+        const emp = document.getElementById('filterEmp').value;
+        if (emp === 'all') {
+            alert('الرجاء تحديد موظف معين لصرف السلفة له!');
+            return;
+        }
         const amount = parseFloat(document.getElementById('payoutAmount').value);
-        const note = document.getElementById('payoutNote').value || 'سند صرف / سلفة';
+        const note = document.getElementById('payoutNote').value.trim();
 
-        if (!amount || amount <= 0) {
-            alert('أدخل مبلغ صحيح');
+        if (isNaN(amount) || amount <= 0 || !note) {
+            alert('الرجاء إدخال المبلغ والبيان!');
             return;
         }
 
-        const payout = { id: Date.now(), date: new Date().toISOString().split('T')[0], emp: emp, amount: amount, note: note };
-        getPayouts(emp, (payouts) => {
-            payouts.push(payout);
-            savePayouts(emp, payouts);
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
 
-            alert(`✅ تم حفظ وتثبيت السند لـ ${emp}`);
-            document.getElementById('payoutAmount').value = '';
-            document.getElementById('payoutNote').value = '';
-            renderDashboard();
-        });
-    }
+        const payout = {
+            employee: emp,
+            date: dateStr,
+            amount: amount,
+            note: note,
+            timestamp: now.getTime()
+        };
 
-    /* حساب المتوسط الحسابي الفوري لتقييمات إياس ود. أسيل (غير المقيّم يُعتبر 0) */
-    function recalculateLiveAverage(recordId, totalCount) {
-        let sum = 0;
-        const count = totalCount || TASKS.length;
-        for (let i = 0; i < count; i++) {
-            const el = document.getElementById(`eval_score_${recordId}_${i}`);
-            const raw = el ? parseFloat(el.value) : 0;
-            const val = isNaN(raw) ? 0 : Math.max(0, Math.min(10, raw));
-            sum += val;
+        if (db) {
+            db.ref('payouts').push(payout);
+        } else {
+            allPayouts.push(payout);
         }
-        const avg = count > 0 ? parseFloat((sum / count).toFixed(2)) : 0;
-        const avgSpan = document.getElementById(`live_avg_${recordId}`);
-        if (avgSpan) avgSpan.innerText = `${avg} / 10`;
-        return avg;
+
+        document.getElementById('payoutAmount').value = '';
+        document.getElementById('payoutNote').value = '';
+        alert(`تم صرف سلفة بقيمة ${amount} ₪ لـ ${emp}`);
     }
 
-    /* حفظ تقييم إياس ود. أسيل لكل مهمة + حساب المتوسط التلقائي */
-    function saveAdminEvaluation(id, emp) {
-        getLogs(emp, (logs) => {
-            const idx = logs.findIndex(x => x.id === id);
-            if (idx === -1) return;
-
-            const currentRecord = logs[idx];
-            const itemsCount = currentRecord.details ? currentRecord.details.split(' | ').length : TASKS.length;
-            let evalList = [];
-            let sum = 0;
-
-            for (let i = 0; i < itemsCount; i++) {
-                const scoreEl = document.getElementById(`eval_score_${id}_${i}`);
-                const noteEl = document.getElementById(`eval_note_${id}_${i}`);
-                const rawScore = scoreEl ? parseFloat(scoreEl.value) : 0;
-                const scoreVal = isNaN(rawScore) ? 0 : Math.max(0, Math.min(10, rawScore));
-                const noteVal = noteEl ? noteEl.value.trim() : '';
-
-                sum += scoreVal;
-                evalList.push({ index: i, score: scoreVal, note: noteVal });
-            }
-
-            const finalAvg = itemsCount > 0 ? parseFloat((sum / itemsCount).toFixed(2)) : 0;
-            const finalNoteEl = document.getElementById(`final_note_${id}`);
-            const finalNoteVal = finalNoteEl ? finalNoteEl.value.trim() : '';
-
-            logs[idx].taskEvals = evalList;
-            logs[idx].finalAverage = finalAvg;
-            logs[idx].adminNote = finalNoteVal;
-
-            saveLogs(emp, logs);
-            alert(`✅ تم حفظ التقييم! المتوسط الحسابي (نهائي التقييم): ${finalAvg} / 10`);
-            renderDashboard();
-        });
+    function deletePayout(id) {
+        if (confirm('هل تريد حذف سند الصرف هذا؟')) {
+            if (db) db.ref(`payouts/${id}`).remove();
+        }
     }
 
-    function downloadPdfRecord(id, emp) {
-        getLogs(emp, (logs) => {
-            const data = logs.find(x => x.id === id);
-            if (!data) return;
-            const prevTitle = document.title;
-            document.title = `تقرير_${data.emp}_${data.date || ''}`;
-            printLogRecord(id, emp);
-            setTimeout(() => { document.title = prevTitle; }, 1000);
-        });
-    }
-
-    function sendPdfReport(id, emp) {
-        printLogRecord(id, emp);
+    function deleteLog(id) {
+        if (confirm('هل تريد حذف هذا السجل نهائياً؟')) {
+            if (db) db.ref(`logs/${id}`).remove();
+        }
     }
 
     function renderDashboard() {
-        const emp = document.getElementById('filterEmp').value;
+        const filter = document.getElementById('filterEmp').value;
         const sDate = document.getElementById('startDate').value;
         const eDate = document.getElementById('endDate').value;
 
-        if (!emp) return;
+        const tbody = document.querySelector('#logsTable tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
 
-        getLogs(emp, (allLogs) => {
-            getPayouts(emp, (allPayouts) => {
-                const filteredLogs = allLogs.filter(l => (!sDate || l.date >= sDate) && (!eDate || l.date <= eDate));
-                const filteredPayouts = allPayouts.filter(p => (!sDate || p.date >= sDate) && (!eDate || p.date <= eDate));
+        let filtered = allLogs.filter(l => {
+            if (filter !== 'all' && l.employee !== filter) return false;
+            if (sDate && new Date(l.date) < new Date(sDate)) return false;
+            if (eDate && new Date(l.date) > new Date(eDate)) return false;
+            return true;
+        }).sort((a, b) => b.timestamp - a.timestamp);
 
-                const totalEarned = filteredLogs.reduce((s, l) => s + (parseFloat(l.amount) || 0), 0);
-                const totalPaid = filteredPayouts.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
-                const totalSales = filteredLogs.reduce((s, l) => s + (parseFloat(l.netSales) || 0), 0);
-                const totalVisa = filteredLogs.reduce((s, l) => s + (parseFloat(l.visaCash) || 0), 0);
-                const totalExpenses = filteredLogs.reduce((s, l) => s + (parseFloat(l.expenditureCash) || 0), 0);
-                const totalPoints = filteredLogs.reduce((s, l) => s + (parseFloat(l.points || l.tasksCount) || 0), 0);
+        let totalWage = 0;
+        let totalHours = 0;
+        let totalSales = 0;
+        let totalCash = 0;
 
-                const remainingSalary = totalEarned - totalPaid;
-                const netPharmacyCash = totalSales - totalVisa - totalExpenses;
-                const empTitle = emp === 'ALL_PHARMACY' ? '🌐 صندوق الصيدلية العام (جميع الورديات)' : `فولدر (${emp})`;
+        filtered.forEach(r => {
+            const totalSec = getShiftTotalSeconds(r);
+            totalHours += totalSec / 3600;
+            totalWage += r.wage || 0;
+            totalSales += r.sales || 0;
+            totalCash += r.endCash || 0;
 
-                document.getElementById('summaryBox').innerHTML = `
-                    <div style="font-size:16px;">📁 <b>التقرير النشط:</b> <span style="color:var(--secondary); font-weight:bold;">${empTitle}</span></div>
-                    <div>🗓 <b>الفترة المحددة:</b> ${sDate || 'الكل'} إلى ${eDate || 'الكل'}</div>
-                    <hr style="border:none; border-top:1px solid #bbf7d0; margin:8px 0;">
-                    <div>🏆 <b>مجموع المهام المنجزة:</b> <span class="points-badge">${totalPoints} مهمة</span></div>
-                    <div>📈 <b>إجمالي المبيعات الكلية:</b> <span style="font-weight:bold; color:purple;">${totalSales.toFixed(2)} ₪</span></div>
-                    <div>💳 <b>إجمالي مبيعات الفيزا:</b> <span style="font-weight:bold; color:#0284c7;">${totalVisa.toFixed(2)} ₪</span></div>
-                    <div>🧾 <b>إجمالي المصروفات:</b> <span style="font-weight:bold; color:#d97706;">${totalExpenses.toFixed(2)} ₪</span></div>
-                    <div>⏱ <b>إجمالي مستحق الراتب/الأجر:</b> <span style="font-weight:bold; color:blue;">${totalEarned.toFixed(2)} ₪</span></div>
-                    <div>💵 <b>إجمالي المسحوبات والسُلف:</b> <span style="font-weight:bold; color:green;">${totalPaid.toFixed(2)} ₪</span></div>
-                    <div style="font-size:16px; margin-top:6px; font-weight:bold;">⚖️ <b>الرصيد المتبقي للراتب:</b> <span style="color:${remainingSalary >= 0 ? 'green' : 'red'};">${remainingSalary.toFixed(2)} ₪</span></div>
-                    <div style="font-size:16px; margin-top:4px; font-weight:bold; color:green;">📊 <b>صافي الكاش النقدي بالصندوق:</b> <span>${netPharmacyCash.toFixed(2)} ₪</span></div>
-                `;
+            const isMatch = String(r.cashMatch || '').includes('مطابق ✅');
+            const badgeClass = isMatch ? 'status-badge-match' : 'status-badge-mismatch';
 
-                const lBody = document.querySelector('#logsTable tbody');
-                lBody.innerHTML = '';
-                filteredLogs.forEach(l => {
-                    const pts = l.points || l.tasksCount || 0;
-                    const totalDelivery = (parseFloat(l.endCash) || 0) + (parseFloat(l.visaCash) || 0) + (parseFloat(l.expenditureCash) || 0);
-                    const matchBadge = (l.statusText && l.statusText.includes('غير'))
-                        ? `<span class="status-badge-mismatch">${l.statusText}</span>`
-                        : `<span class="status-badge-match">${l.statusText || 'مطابق ✅'}</span>`;
-
-                    const items = l.details ? l.details.split(' | ') : [];
-                    const existingEvals = Array.isArray(l.taskEvals) ? l.taskEvals : [];
-
-                    let tasksRowsHtml = '';
-                    let evalInputsHtml = '';
-
-                    if (items.length > 0) {
-                        items.forEach((item, idx) => {
-                            const isDone = item.includes('✅');
-                            const cleanName = item.replace('[✅ تم]', '').replace('[❌ لم يتم]', '').replace('[✅]', '').replace('[❌]', '').trim();
-                            const matchObj = existingEvals.find(ev => ev.index === idx) || { score: 0, note: '' };
-                            const safeTaskNote = String(matchObj.note || '').replace(/"/g, '&quot;');
-                            const taskTwoLines = formatTaskLinesHtml(cleanName, idx);
-
-                            tasksRowsHtml += `<tr>
-                                <td style="width:32px; text-align:center; font-weight:bold;">${idx + 1}</td>
-                                <td>${taskTwoLines}</td>
-                                <td class="st-cell" style="color:${isDone ? '#15803d' : '#dc2626'};">${isDone ? 'تم' : 'لم يتم'}</td>
-                            </tr>`;
-
-                            evalInputsHtml += `
-                                <div class="per-task-eval-row">
-                                    <span style="font-weight:bold; min-width:24px;">#${idx + 1}</span>
-                                    <input type="number" min="0" max="10" step="0.5" id="eval_score_${l.id}_${idx}" class="per-task-score" value="${matchObj.score}" oninput="recalculateLiveAverage(${l.id}, ${items.length})" title="تقييم إياس وأسيل من 10">
-                                    <input type="text" id="eval_note_${l.id}_${idx}" class="per-task-note" value="${safeTaskNote}" placeholder="ملاحظة النقطة...">
-                                </div>
-                            `;
-                        });
-                    } else {
-                        tasksRowsHtml = '<tr><td colspan="2">لا توجد تفاصيل مهام</td></tr>';
-                    }
-
-                    const computedAvg = typeof l.finalAverage === 'number' ? l.finalAverage : 0;
-                    const safeFinalNote = String(l.adminNote || '').replace(/"/g, '&quot;');
-
-                    lBody.innerHTML += `<tr>
-                        <td>${l.dayName ? `<div><b>${l.dayName}</b></div>` : ''}${l.date}</td>
-                        <td><b>${l.emp}</b></td>
-                        <td>${l.inTime}<br>${l.outTime}</td>
-                        <td style="color:blue;">${l.startCash || 0} ₪</td>
-                        <td>💵 كاش: ${l.endCash || 0} ₪<br><small style="color:#0284c7;">💳 فيزا: ${l.visaCash || 0} ₪</small><br><small style="color:#d97706;">🧾 مصروفات: ${l.expenditureCash || 0} ₪</small></td>
-                        <td style="font-weight:bold; color:purple;">${totalDelivery} ₪</td>
-                        <td>${matchBadge}</td>
-                        <td><b>${l.amount} ₪</b></td>
-                        <td><span class="points-badge">${pts} / 20</span></td>
-                        <td><span class="points-badge" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;">${formatHoursDiffColumn(l)}</span></td>
-                        <td>
-                            <div class="admin-split-wrap">
-                                <div class="admin-tasks-right">
-                                    <table>
-                                        <tbody>${tasksRowsHtml}</tbody>
-                                    </table>
-                                    ${l.shiftNotes ? `<div style="padding:5px 6px; font-size:11px; color:#334155;"><b>بيان:</b> ${l.shiftNotes}</div>` : ''}
-                                </div>
-                                <div class="admin-eval-left">
-                                    <div class="admin-eval-title">تقييم إياس ود. أسيل (من 10)</div>
-                                    <div class="per-task-eval-list">${evalInputsHtml}</div>
-                                    <div class="final-avg-box">
-                                        نهائي التقييم (المتوسط): <span id="live_avg_${l.id}">${computedAvg} / 10</span>
-                                    </div>
-                                    <input type="text" id="final_note_${l.id}" class="mini-note-input" value="${safeFinalNote}" placeholder="ملاحظة نهائية للإدارة...">
-                                    <button class="btn btn-success" style="width:100%; padding:5px; font-size:11px;" onclick="saveAdminEvaluation(${l.id}, '${l.emp}')">💾 حفظ التقييم</button>
-                                </div>
-                            </div>
-                        </td>
-                        <td>
-                            <button class="btn btn-warning" style="width:100%; padding:4px 6px; font-size:11px; margin-bottom:3px;" onclick="editLog(${l.id}, '${l.emp}')">✏ تعديل</button>
-                            <button class="btn btn-primary" style="width:100%; padding:4px 6px; font-size:11px; margin-bottom:3px;" onclick="printLogRecord(${l.id}, '${l.emp}')">🖨 طباعة</button>
-                            <button class="btn btn-dark" style="width:100%; padding:4px 6px; font-size:11px; margin-bottom:3px;" onclick="sendPdfReport(${l.id}, '${l.emp}')">📄 إرسال PDF</button>
-                            <button class="btn btn-danger" style="width:100%; padding:4px 6px; font-size:11px;" onclick="deleteLog(${l.id}, '${l.emp}')">❌ حذف</button>
-                        </td>
-                    </tr>`;
-                });
-
-                const pBody = document.querySelector('#payoutsTable tbody');
-                pBody.innerHTML = '';
-                filteredPayouts.forEach(p => {
-                    pBody.innerHTML += `<tr>
-                        <td>${p.date}</td>
-                        <td><b>${p.emp}</b></td>
-                        <td style="color:green; font-weight:bold;">${p.amount} ₪</td>
-                        <td>${p.note}</td>
-                        <td>
-                            <button class="btn btn-warning" style="padding:3px 6px; font-size:11px;" onclick="editPayout(${p.id}, '${p.emp}')">✏ تعديل</button>
-                            <button class="btn btn-primary" style="padding:3px 6px; font-size:11px;" onclick="printReceipt(${p.id}, '${p.emp}')">🖨 طباعة</button>
-                            <button class="btn btn-danger" style="padding:3px 6px; font-size:11px;" onclick="deletePayout(${p.id}, '${p.emp}')">❌ حذف</button>
-                        </td>
-                    </tr>`;
-                });
-            });
+            tbody.innerHTML += `
+                <tr>
+                    <td>${r.date}</td>
+                    <td><strong>${r.employee}</strong></td>
+                    <td>${r.inTime}<br>${r.outTime || 'مفتوحة ⚠️'}</td>
+                    <td>${r.startCash} ₪</td>
+                    <td>مبيعات: ${r.sales || 0} ₪<br>فيزا: ${r.visa || 0} ₪<br>مصروف: ${r.expenditure || 0} ₪</td>
+                    <td><strong>${r.endCash || 0} ₪</strong></td>
+                    <td><span class="${badgeClass}">${r.cashMatch || 'مفتوحة'}</span></td>
+                    <td><strong>${r.wage || 0} ₪</strong></td>
+                    <td><span class="points-badge">${r.points || 0} نقطة</span></td>
+                    <td>${formatHoursDiffColumn(r)}</td>
+                    <td style="font-size:11px; text-align:right;">${r.notes || ''}</td>
+                    <td>
+                        <button class="btn btn-danger" onclick="deleteLog('${r.id}')">حذف</button>
+                    </td>
+                </tr>
+            `;
         });
+
+        const pBody = document.querySelector('#payoutsTable tbody');
+        pBody.innerHTML = '';
+        let filteredPayouts = allPayouts.filter(p => {
+            if (filter !== 'all' && p.employee !== filter) return false;
+            return true;
+        }).sort((a, b) => b.timestamp - a.timestamp);
+
+        let totalPayouts = 0;
+        filteredPayouts.forEach(p => {
+            totalPayouts += p.amount;
+            pBody.innerHTML += `
+                <tr>
+                    <td>${p.date}</td>
+                    <td><strong>${p.employee}</strong></td>
+                    <td><strong>${p.amount} ₪</strong></td>
+                    <td>${p.note}</td>
+                    <td><button class="btn btn-danger" onclick="deletePayout('${p.id}')">حذف</button></td>
+                </tr>
+            `;
+        });
+
+        const netPay = totalWage - totalPayouts;
+
+        document.getElementById('summaryBox').innerHTML = `
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+                <div class="card" style="margin:0; background:#f0fdf4;"><strong>إجمالي المبيعات:</strong> ${totalSales.toFixed(2)} ₪</div>
+                <div class="card" style="margin:0; background:#f0fdf4;"><strong>إجمالي المستحق:</strong> ${totalWage.toFixed(2)} ₪</div>
+                <div class="card" style="margin:0; background:#fee2e2;"><strong>إجمالي السلف:</strong> ${totalPayouts.toFixed(2)} ₪</div>
+                <div class="card" style="margin:0; background:#eff6ff;"><strong>صافي المستحق:</strong> ${netPay.toFixed(2)} ₪</div>
+                <div class="card" style="margin:0; background:#f8fafc;"><strong>إجمالي الساعات:</strong> ${totalHours.toFixed(2)} ساعة</div>
+            </div>
+        `;
     }
 
     function renderStatement() {
@@ -1436,304 +1410,80 @@ if (Math.abs(diff) < 0.01) {
         const sDate = document.getElementById('stmtStartDate').value;
         const eDate = document.getElementById('stmtEndDate').value;
 
-        if (!emp) return;
+        const tbody = document.querySelector('#stmtLogsTable tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
 
-        getLogs(emp, (allLogs) => {
-            getPayouts(emp, (allPayouts) => {
-                const filteredLogs = allLogs.filter(l => (!sDate || l.date >= sDate) && (!eDate || l.date <= eDate));
-                const filteredPayouts = allPayouts.filter(p => (!sDate || p.date >= sDate) && (!eDate || p.date <= eDate));
+        let filtered = allLogs.filter(l => {
+            if (l.employee !== emp) return false;
+            if (sDate && new Date(l.date) < new Date(sDate)) return false;
+            if (eDate && new Date(l.date) > new Date(eDate)) return false;
+            return true;
+        }).sort((a, b) => b.timestamp - a.timestamp);
 
-                const totalEarned = filteredLogs.reduce((s, l) => s + (parseFloat(l.amount) || 0), 0);
-                const totalPaid = filteredPayouts.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
-                const totalSales = filteredLogs.reduce((s, l) => s + (parseFloat(l.netSales) || 0), 0);
-                const totalPoints = filteredLogs.reduce((s, l) => s + (parseFloat(l.points || l.tasksCount) || 0), 0);
-                const remaining = totalEarned - totalPaid;
+        let totalWage = 0;
+        let totalHours = 0;
+        let totalSales = 0;
 
-                document.getElementById('stmtSummaryBox').innerHTML = `
-                    <div style="font-size:16px;">📂 <b>كشف حساب الموظف:</b> <span style="color:var(--secondary); font-weight:bold;">${emp}</span></div>
-                    <div>🗓 <b>الفترة المحددة:</b> ${sDate || 'الكل'} إلى ${eDate || 'الكل'}</div>
-                    <hr style="border:none; border-top:1px solid #bbf7d0; margin:8px 0;">
-                    <div>🏆 <b>مجموع المهام المنجزة:</b> <span class="points-badge">${totalPoints} مهمة</span></div>
-                    <div>📈 <b>إجمالي مبيعات الوردية:</b> <span style="font-weight:bold; color:purple;">${totalSales.toFixed(2)} ₪</span></div>
-                    <div>⏱ <b>إجمالي مستحق الدوام:</b> <span style="font-weight:bold; color:blue;">${totalEarned.toFixed(2)} ₪</span></div>
-                    <div>💵 <b>إجمالي المسحوبات والسُلف:</b> <span style="font-weight:bold; color:green;">${totalPaid.toFixed(2)} ₪</span></div>
-                    <div style="font-size:16px; margin-top:6px; font-weight:bold;">⚖️ <b>الرصيد المتبقي للحساب:</b> <span style="color:${remaining >= 0 ? 'green' : 'red'};">${remaining.toFixed(2)} ₪</span></div>
-                `;
+        filtered.forEach(r => {
+            const totalSec = getShiftTotalSeconds(r);
+            totalHours += totalSec / 3600;
+            totalWage += r.wage || 0;
+            totalSales += r.sales || 0;
 
-                const lBody = document.querySelector('#stmtLogsTable tbody');
-                lBody.innerHTML = '';
-                filteredLogs.forEach(l => {
-                    const pts = l.points || l.tasksCount || 0;
-                    const tasksFormatted = l.details ? l.details.split(' | ').map(t => `<div>${t}</div>`).join('') : 'لا تفاصيل';
-                    const totalDelivery = (parseFloat(l.endCash) || 0) + (parseFloat(l.visaCash) || 0) + (parseFloat(l.expenditureCash) || 0);
-                    const hasAvg = typeof l.finalAverage === 'number' && (l.finalAverage > 0 || (Array.isArray(l.taskEvals) && l.taskEvals.length > 0));
-                    const evalText = (hasAvg || l.adminNote)
-                        ? `<div style="margin-top:5px; padding:5px; background:#fffbeb; border:1px solid #fde68a; border-radius:4px; color:#92400e;"><b>تقييم إياس ود. أسيل (المتوسط):</b> ${hasAvg ? l.finalAverage + ' / 10' : ''} ${l.adminNote ? ' | <b>ملاحظة:</b> ' + l.adminNote : ''}</div>`
-                        : '';
+            const isMatch = String(r.cashMatch || '').includes('مطابق ✅');
+            const badgeClass = isMatch ? 'status-badge-match' : 'status-badge-mismatch';
 
-                    lBody.innerHTML += `<tr>
-                        <td>${l.dayName ? `<div><b>${l.dayName}</b></div>` : ''}${l.date}</td>
-                        <td>${l.inTime}<br>${l.outTime}</td>
-                        <td style="color:blue;">${l.startCash || 0} ₪</td>
-                        <td>💵 كاش: ${l.endCash || 0} ₪<br><small style="color:#0284c7;">💳 فيزا: ${l.visaCash || 0} ₪</small><br><small style="color:#d97706;">🧾 مصروفات: ${l.expenditureCash || 0} ₪</small></td>
-                        <td style="font-weight:bold; color:purple;">${totalDelivery} ₪</td>
-                        <td>${l.statusText || 'مطابق ✅'}</td>
-                        <td><b>${l.amount} ₪</b></td>
-                        <td><span class="points-badge" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;">${formatHoursDiffColumn(l)}</span></td>
-                        <td style="text-align:right;">
-                            <span class="points-badge">${pts} / 20</span>
-                            <div style="margin-top:4px; font-size:12px;">${tasksFormatted}</div>
-                            ${evalText}
-                        </td>
-                        <td>
-                            <button class="btn btn-warning" style="width:100%; padding:4px 6px; font-size:11px; margin-bottom:3px;" onclick="editLog(${l.id}, '${l.emp}')">✏ تعديل</button>
-                            <button class="btn btn-primary" style="width:100%; padding:4px 6px; font-size:11px; margin-bottom:3px;" onclick="printLogRecord(${l.id}, '${l.emp}')">🖨 طباعة</button>
-                            <button class="btn btn-dark" style="width:100%; padding:4px 6px; font-size:11px; margin-bottom:3px;" onclick="sendPdfReport(${l.id}, '${l.emp}')">📄 نسخة PDF</button>
-                            <button class="btn btn-danger" style="width:100%; padding:4px 6px; font-size:11px;" onclick="deleteLog(${l.id}, '${l.emp}')">❌ حذف</button>
-                        </td>
-                    </tr>`;
-                });
-
-                const pBody = document.querySelector('#stmtPayoutsTable tbody');
-                pBody.innerHTML = '';
-                filteredPayouts.forEach(p => {
-                    pBody.innerHTML += `<tr>
-                        <td>${p.date}</td>
-                        <td style="color:green; font-weight:bold;">${p.amount} ₪</td>
-                        <td>${p.note}</td>
-                    </tr>`;
-                });
-            });
-        });
-    }
-
-    function getArabicDayNameFromDate(dateStr) {
-        if (!dateStr) return '';
-        const d = new Date(dateStr + 'T12:00:00');
-        if (isNaN(d.getTime())) return '';
-        return d.toLocaleDateString('ar-EG', { weekday: 'long' });
-    }
-
-    function editLog(id, emp) {
-        getLogs(emp, (logs) => {
-            const idx = logs.findIndex(x => x.id === id);
-            if (idx === -1) return;
-            const l = logs[idx];
-
-            const currentDay = l.dayName || getArabicDayNameFromDate(l.date) || '';
-            const newDay = prompt("1/7 اليوم (مثال: السبت / الأحد):", currentDay);
-            if (newDay === null) return;
-
-            const newDate = prompt("2/7 التاريخ (YYYY-MM-DD):", l.date || '');
-            if (newDate === null) return;
-
-            const newInTime = prompt("3أ/7 ساعة الدخول:", l.inTime || '');
-            if (newInTime === null) return;
-
-            const newOutTime = prompt("3ب/7 ساعة الخروج:", l.outTime || '');
-            if (newOutTime === null) return;
-
-            const newStart = prompt("4/7 بداية الشفت (بداية الكاش):", l.startCash || 0);
-            if (newStart === null) return;
-
-            const newEnd = prompt("5/7 نهاية الشفت (الكاش النقدي بالصندوق):", l.endCash || 0);
-            if (newEnd === null) return;
-
-            const newVisa = prompt("مبيعات الفيزا:", l.visaCash || 0);
-            if (newVisa === null) return;
-
-            const newExp = prompt("6/7 الخصومات / المصروفات:", l.expenditureCash || 0);
-            if (newExp === null) return;
-
-            const newStatus = prompt("مطابقة الكاش (اكتب: مطابق ✅ أو غير مطابق ❌):", l.statusText || 'مطابق ✅');
-            if (newStatus === null) return;
-
-            const newNotes = prompt("7/7 الملاحظات:", l.shiftNotes || '');
-            if (newNotes === null) return;
-
-            const newAmt = prompt("المستحق (شيكل):", l.amount);
-            if (newAmt === null) return;
-
-            l.dayName = newDay.trim();
-            l.date = newDate.trim();
-            l.inTime = newInTime.trim();
-            l.outTime = newOutTime.trim();
-            const pIn = parseTimeToSeconds(l.inTime);
-            const pOut = parseTimeToSeconds(l.outTime);
-            if (pIn !== null && pOut !== null) {
-                l.durationSeconds = pOut >= pIn ? (pOut - pIn) : (86400 - pIn + pOut);
-                l.hours = parseFloat((l.durationSeconds / 3600).toFixed(2));
-            }
-            l.startCash = parseFloat(newStart) || 0;
-            l.endCash = parseFloat(newEnd) || 0;
-            l.visaCash = parseFloat(newVisa) || 0;
-            l.expenditureCash = parseFloat(newExp) || 0;
-            l.statusText = newStatus;
-            l.shiftNotes = newNotes;
-            l.totalHandover = l.endCash + l.visaCash + l.expenditureCash;
-            l.netSales = l.totalHandover - l.startCash;
-            l.amount = parseFloat(newAmt) || 0;
-
-            logs[idx] = l;
-            saveLogs(emp, logs);
-            alert("✅ تم تعديل جميع بيانات الوردية بنجاح!");
-            renderDashboard();
-        });
-    }
-
-    function deleteLog(id, emp) {
-        if (confirm("هل أنت متأكد من حذف هذا السجل نهائياً؟")) {
-            getLogs(emp, (logs) => {
-                const newLogs = logs.filter(x => x.id !== id);
-                saveLogs(emp, newLogs);
-                alert("✅ تم حذف سجل الوردية بنجاح.");
-                renderDashboard();
-            });
-        }
-    }
-
-    function editPayout(id, emp) {
-        getPayouts(emp, (payouts) => {
-            const idx = payouts.findIndex(x => x.id === id);
-            if (idx === -1) return;
-            const p = payouts[idx];
-
-            const newAmt = prompt("أدخل المبلغ الجديد:", p.amount);
-            if (newAmt === null) return;
-            const newNote = prompt("أدخل البيان الجديد:", p.note);
-            if (newNote === null) return;
-
-            p.amount = parseFloat(newAmt) || 0;
-            p.note = newNote;
-            payouts[idx] = p;
-
-            savePayouts(emp, payouts);
-            alert("✅ تم تعديل سند الصرف بنجاح!");
-            renderDashboard();
-        });
-    }
-
-    function deletePayout(id, emp) {
-        if (confirm("هل أنت متأكد من حذف سند الصرف هذا؟")) {
-            getPayouts(emp, (payouts) => {
-                const newPayouts = payouts.filter(x => x.id !== id);
-                savePayouts(emp, newPayouts);
-                alert("✅ تم حذف السند بنجاح.");
-                renderDashboard();
-            });
-        }
-    }
-
-    /* طباعة / حفظ PDF مقاس 80x80mm شامل جدول المهام وتقييم إياس ود. أسيل والمتوسط الحسابي */
-    function printLogRecord(id, emp) {
-        getLogs(emp, (logs) => {
-            const data = logs.find(x => x.id === id);
-            if (!data) return;
-            const receipt = document.getElementById('printable-receipt');
-
-            const items = data.details ? data.details.split(' | ') : [];
-            const evals = Array.isArray(data.taskEvals) ? data.taskEvals : [];
-
-            let taskItems = '';
-            if (items.length > 0) {
-                taskItems = `
-                    <thead>
-                        <tr>
-                            <th style="width:44%;">المهمة</th>
-                            <th style="width:16%;">الحالة</th>
-                            <th style="width:40%;">التقييم والملاحظة</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                ` + items.map((t, idx) => {
-                    const isDone = t.includes('✅');
-                    const cleanT = t
-                        .replace('[✅ تم]', '')
-                        .replace('[❌ لم يتم]', '')
-                        .replace('[✅]', '')
-                        .replace('[❌]', '')
-                        .replace(/^\s*\d+\.\s*/, '')
-                        .trim();
-                    const evObj = evals.find(e => e.index === idx) || { score: 0, note: '' };
-                    const hasTaskEval = Array.isArray(data.taskEvals) && data.taskEvals.length > 0;
-                    const scorePart = hasTaskEval ? `<b>${evObj.score}/10</b>` : `<span>---</span>`;
-                    const notePart = evObj.note ? `<br><span style="font-size:9.5px;">${evObj.note}</span>` : '';
-                    return `<tr>
-                        <td style="width:52%; text-align:right;">${idx + 1}. ${formatSingleLineText(cleanT)}</td>
-                        <td style="width:16%; text-align:center;">${isDone ? 'تم' : 'لم يتم'}</td>
-                        <td style="width:32%; text-align:center;">${scorePart}${notePart}</td>
-                    </tr>`;
-                }).join('') + `</tbody>`;
-            } else {
-                taskItems = '<tbody><tr><td colspan="3" style="text-align:center;">لا توجد تفاصيل مهام</td></tr></tbody>';
-            }
-
-            const totalDelivery = (parseFloat(data.endCash) || 0) + (parseFloat(data.visaCash) || 0) + (parseFloat(data.expenditureCash) || 0);
-            const avgDisplay = typeof data.finalAverage === 'number' ? `${data.finalAverage} / 10` : '0 / 10';
-            const noteDisplay = data.adminNote || '---';
-
-            receipt.innerHTML = `
-                <div style="width:100%; text-align:center;">
-                    <h2 style="margin:0; font-size:15px; font-weight:bold;">صيدلية البلد</h2>
-                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">بإدارة إياس ود. أسيل (أم ورد)</p>
-                    <hr>
-                    <table>
-                        ${data.dayName ? `<tr><td><b>اليوم:</b></td><td>${data.dayName}</td></tr>` : ''}<tr><td style="width:45%;"><b>التاريخ:</b></td><td>${data.date}</td></tr>
-                        <tr><td><b>الموظف:</b></td><td>${data.emp}</td></tr>
-                        <tr><td><b>الدخول / الخروج:</b></td><td>${data.inTime} - ${data.outTime}</td></tr>
-                        <tr><td><b>بداية الكاش:</b></td><td>${data.startCash} ₪</td></tr>
-                        <tr><td><b>نهاية الكاش:</b></td><td>${data.endCash} ₪</td></tr>
-                        <tr><td><b>الفيزا:</b></td><td>${data.visaCash || 0} ₪</td></tr>
-                        <tr><td><b>المصروفات:</b></td><td>${data.expenditureCash || 0} ₪</td></tr>
-                        <tr><td><b>إجمالي التسليم:</b></td><td><b>${totalDelivery} ₪</b></td></tr>
-                        <tr><td><b>المطابقة:</b></td><td>${data.statusText || 'مطابق'}</td></tr>
-                        <tr><td><b>المستحق:</b></td><td>${data.amount} ₪</td></tr>
-                        <tr><td><b>المنجز:</b></td><td>${data.points || data.tasksCount || 0} / 20</td></tr>
-                    </table>
-                    <hr>
-                    <table>
-                        <tr><th style="width:52%;">نهائي التقييم (المتوسط)</th><td><b>${avgDisplay}</b></td></tr>
-                        <tr><th>ملاحظات الإدارة</th><td>${noteDisplay}</td></tr>
-                    </table>
-                    <hr>
-                    <p style="margin:2px 0; text-align:right; font-size:11px; font-weight:bold;">جدول المهام والتقييم:</p>
-                    <table>${taskItems}</table>
-                    <hr>
-                    <p style="font-size:10px; margin:2px 0;">${new Date().toLocaleString('ar-EG')}</p>
-                </div>
+            tbody.innerHTML += `
+                <tr>
+                    <td>${r.date}</td>
+                    <td>${r.inTime}<br>${r.outTime || 'مفتوحة ⚠️'}</td>
+                    <td>${r.startCash} ₪</td>
+                    <td>مبيعات: ${r.sales || 0} ₪<br>فيزا: ${r.visa || 0} ₪<br>مصروف: ${r.expenditure || 0} ₪</td>
+                    <td><strong>${r.endCash || 0} ₪</strong></td>
+                    <td><span class="${badgeClass}">${r.cashMatch || 'مفتوحة'}</span></td>
+                    <td><strong>${r.wage || 0} ₪</strong></td>
+                    <td>${formatHoursDiffColumn(r)}</td>
+                    <td>${r.notes || ''}</td>
+                    <td>-</td>
+                </tr>
             `;
-            window.print();
         });
-    }
 
-    function printReceipt(id, emp) {
-        getPayouts(emp, (payouts) => {
-            const p = payouts.find(x => x.id === id);
-            if (!p) return;
-            const receipt = document.getElementById('printable-receipt');
-            receipt.innerHTML = `
-                <div style="width:100%; text-align:center;">
-                    <h2 style="margin:0; font-size:15px; font-weight:bold;">صيدلية البلد</h2>
-                    <p style="margin:2px 0; font-size:11px; font-weight:bold;">بإدارة إياس ود. أسيل (أم ورد)</p>
-                    <p style="margin:2px 0; font-size:10.5px;">سند صرف مالي / سلفة</p>
-                    <hr>
-                    <table>
-                        <tr><td style="width:40%;"><b>التاريخ:</b></td><td>${p.date}</td></tr>
-                        <tr><td><b>الموظف:</b></td><td>${p.emp}</td></tr>
-                        <tr><td><b>المبلغ:</b></td><td>${p.amount} ₪</td></tr>
-                        <tr><td><b>البيان:</b></td><td>${p.note}</td></tr>
-                    </table>
-                    <hr>
-                    <p style="font-size:10px; margin:2px 0;">${new Date().toLocaleString('ar-EG')}</p>
-                </div>
+        const pBody = document.querySelector('#stmtPayoutsTable tbody');
+        pBody.innerHTML = '';
+        let filteredPayouts = allPayouts.filter(p => p.employee === emp).sort((a, b) => b.timestamp - a.timestamp);
+
+        let totalPayouts = 0;
+        filteredPayouts.forEach(p => {
+            totalPayouts += p.amount;
+            pBody.innerHTML += `
+                <tr>
+                    <td>${p.date}</td>
+                    <td><strong>${p.amount} ₪</strong></td>
+                    <td>${p.note}</td>
+                </tr>
             `;
-            window.print();
         });
+
+        const netPay = totalWage - totalPayouts;
+
+        document.getElementById('stmtSummaryBox').innerHTML = `
+            <h4 style="margin:0 0 10px 0;">📊 ملخص حساب الموظف: ${emp}</h4>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px;">
+                <div><strong>إجمالي الساعات:</strong> ${totalHours.toFixed(2)} ساعة</div>
+                <div><strong>إجمالي المستحق:</strong> ${totalWage.toFixed(2)} ₪</div>
+                <div><strong>إجمالي السلف:</strong> ${totalPayouts.toFixed(2)} ₪</div>
+                <div style="font-size:16px; color:#15803d;"><strong>صافي المستحق النهائي:</strong> ${netPay.toFixed(2)} ₪</div>
+            </div>
+        `;
     }
 
-    updateEmpDropdowns();
-    syncFromCloud();
-    checkStatus();
+    window.onload = function() {
+        updateEmpDropdowns();
+        syncFromCloud();
+        fetchCloudData();
+    };
 </script>
 </body>
 </html>
