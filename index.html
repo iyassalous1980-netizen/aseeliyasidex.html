@@ -725,8 +725,6 @@
         if (totalSec <= 0) return 0;
 
         if (emp === 'أسيل') {
-            // من 2:00 ظهراً (14:00) إلى 4:00 عصراً (16:00): 15 شيكل/ساعة
-            // وما بعد 4:00 عصراً (16:00): 20 شيكل/ساعة
             let pay = 0;
             for (let s = 0; s < totalSec; s++) {
                 const tod = (startSec + s) % 86400;
@@ -1016,15 +1014,15 @@
 
         localStorage.setItem('activeShift_' + emp, JSON.stringify(shiftData));
 
-        // إرسال إشعار فوري عبر واتساب لدكتور أسيل
         const msgIn = `*تنبيه تسجيل دخول* 🕒\nالموظف: ${emp}\nالتاريخ: ${dateStr}\nالوقت: ${timeStr}\nبداية الكاش: ${startCash} ₪\nنظام صيدلية البلد.`;
         const waUrlIn = `https://wa.me/${PHONE_ASEEL_ADMIN}?text=${encodeURIComponent(msgIn)}`;
-        window.open(waUrlIn, '_blank');
 
         document.getElementById('empPin').value = '';
         document.getElementById('startCash').value = '';
         checkCurrentStatus();
-        alert(`تم تسجيل دخول الموظف ${emp} بنجاح!`);
+
+        alert(`تم تسجيل دخول الموظف ${emp} بنجاح!\nجاري فتح واتساب لإرسال الإشعار لد. أسيل...`);
+        window.open(waUrlIn, '_blank') || (window.location.href = waUrlIn);
     }
 
     /* إنهاء الوردية والمزامنة والإرسال لد. أسيل */
@@ -1135,7 +1133,7 @@
             body: JSON.stringify(record)
         }).catch(err => console.log('Sheet error:', err));
 
-        // إرسال واتساب لدكتور أسيل
+        // تحويل فوري ومباشر إلى واتساب لإرسال تقرير نهاية الشفت
         const msgOut = `*تقرير نهاية الشفت* 📝\nالموظف: ${emp}\nالتاريخ: ${record.inDate}\nالوقت: من ${record.inTime} إلى ${record.outTime}\nساعات العمل: ${durationHrs} ساعة\nالأجر المستحق: ${amount} ₪\nالمهام المنجزة: ${completedList.length}/20 (${points} نقطة)\nبداية الكاش: ${record.startCash} ₪\nالمبيعات: ${enteredSales} ₪\nالفيزا: ${visaCash} ₪\nالمصروفات: ${expenditureCash} ₪\nالكاش بالصندوق: ${endCash} ₪\nحالة الجرد: ${statusText}\nالملاحظات: ${shiftNotes}\nنظام صيدلية البلد.`;
         const waUrlOut = `https://wa.me/${PHONE_ASEEL_ADMIN}?text=${encodeURIComponent(msgOut)}`;
 
@@ -1144,7 +1142,8 @@
 
         localStorage.removeItem('activeShift_' + emp);
         alert(`تم إنهاء الوردية ومزامنة البيانات بنجاح!\nالمستحق: ${amount} ₪\nالنقاط: ${points}\nجاري فتح واتساب لإرسال التقرير...`);
-        window.open(waUrlOut, '_blank');
+
+        window.open(waUrlOut, '_blank') || (window.location.href = waUrlOut);
 
         // تصفير المدخلات
         document.getElementById('salesInput').value = '';
@@ -1408,7 +1407,6 @@
             filteredLogs.forEach(r => {
                 const badgeClass = r.statusText.includes('مطابق ✅') ? 'status-badge-match' : 'status-badge-mismatch';
 
-                // تجهيز قائمة المهام وتقييم الإدارة
                 const taskRows = [];
                 const tasksArr = String(r.tasksDetails || '').split('\n');
                 const scoreArr = String(r.perTaskScores || '').split(',');
